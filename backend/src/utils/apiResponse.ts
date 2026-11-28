@@ -23,6 +23,19 @@ export class ApiResponse {
     });
   }
 
+  static created<T>(res: Response, data: T, message = 'Resource created successfully') {
+    return this.success(res, data, message, 201);
+  }
+
+  static paginated<T>(
+    res: Response,
+    data: T,
+    pagination: PaginationMeta,
+    message = 'Success'
+  ) {
+    return this.success(res, data, message, 200, pagination);
+  }
+
   static error(
     res: Response,
     message = 'Internal Server Error',

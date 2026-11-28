@@ -68,6 +68,53 @@ enum ReportStatus {
   REJECTED
 }
 
+enum SoftwareCategory {
+  OPERATING_SYSTEM
+  BROWSER
+  DEVELOPER_TOOL
+  PRODUCTIVITY
+  DATABASE
+  SECURITY
+  COLLABORATION
+  BACKUP
+  DEVICE_MANAGEMENT
+}
+
+enum VersionCheckStatus {
+  UP_TO_DATE
+  UPDATE_AVAILABLE
+  SECURITY_UPDATE_URGENT
+  COMPATIBILITY_REVIEW
+  CHECK_FAILED
+  SOURCE_UNSUPPORTED
+  NOT_CHECKED
+}
+
+enum VersionCheckSource {
+  GITHUB_RELEASE
+  NPM_REGISTRY
+  PYPI
+  DOCKER_HUB
+  VENDOR_FEED
+  NONE
+}
+
+enum LicenseType {
+  PERPETUAL
+  SUBSCRIPTION
+  SEAT_BASED
+  CONCURRENT
+  OPEN_SOURCE
+  SITE_LICENSE
+}
+
+enum LicenseStatus {
+  ACTIVE
+  EXPIRING_SOON
+  EXPIRED
+  OVER_ALLOCATED
+}
+
 // =============================================================================
 // MODELS
 // =============================================================================
@@ -90,6 +137,8 @@ model User {
   assignments  AssetAssignment[]
   reports      AssetReport[]
   auditLogs    AuditLog[]
+  softwareInstallations SoftwareInstallation[]
+  licenseAllocations    SoftwareLicenseAllocation[]
 
   @@index([email])
   @@index([role])
@@ -122,12 +171,16 @@ model Asset {
   maintenances   Maintenance[]
   reports        AssetReport[]
   healthPredictions AssetHealthPrediction[]
+  softwareInstallations SoftwareInstallation[]
+  softwareProductId String?          @db.Uuid
+  softwareProduct   SoftwareProduct? @relation("AssetToSoftwareProduct", fields: [softwareProductId], references: [id], onDelete: SetNull)
 
   @@index([assetTag])
   @@index([serialNumber])
   @@index([status])
   @@index([category])
   @@index([location])
+  @@index([softwareProductId])
   @@map("assets")
 }
 
@@ -241,4 +294,145 @@ model AuditLog {
   @@index([entity])
   @@index([createdAt])
   @@map("audit_logs")
+}
+
+// =============================================================================
+// SOFTWARE ASSET MANAGEMENT & VERSION CHECKING
+// =============================================================================
+
+/// Software Products Catalog (Publisher, Category, Official Version Checking Source)
+model SoftwareProduct {
+  id                     String              @id @default(uuid()) @db.Uuid
+  name                   String              @unique
+  publisher              String
+  category               SoftwareCategory
+  description            String?
+  websiteUrl             String?
+  versionCheckSource     VersionCheckSource  @default(NONE)
+  versionCheckIdentifier String?             // e.g. "microsoft/vscode", "postgres", "nodejs/node"
+  currentLatestVersion   String?
+  currentReleaseDate     DateTime?
+  latestSecurityAdvisory String?
+  lastCheckedAt          DateTime?
+  checkStatus            VersionCheckStatus  @default(NOT_CHECKED)
+  checkMessage           String?
+  supportedPlatforms     String?             // e.g. "Windows, macOS, Linux"
+  licenseModel           String?             // e.g. "Commercial Subscription", "Open Source (MIT)", "Freemium"
+  createdAt              DateTime            @default(now())
+  updatedAt              DateTime            @updatedAt
+
+  // Relationships
+  installations          SoftwareInstallation[]
+  licenses               SoftwareLicense[]
+  checkHistory           SoftwareVersionCheckHistory[]
+  assets                 Asset[]                       @relation("AssetToSoftwareProduct")
+
+  @@index([name])
+  @@index([category])
+  @@index([checkStatus])
+  @@map("software_products")
+}
+
+/// Device-Specific Software Installation Instances Linked to Physical Hardware
+model SoftwareInstallation {
+  id                String             @id @default(uuid()) @db.Uuid
+  softwareProductId String             @db.Uuid
+  assetId           String?            @db.Uuid
+  assignedUserId    String?            @db.Uuid
+  installedVersion  String
+  platform          String             // e.g. "Windows 11 Enterprise", "macOS Sonoma", "Ubuntu 22.04 LTS"
+  installationPath  String?
+  status            VersionCheckStatus @default(NOT_CHECKED)
+  notes                 String?
+  installationDate      DateTime?
+  lastSuccessfulCheckAt DateTime?
+  latestCheckOutcome    String?
+  createdAt             DateTime           @default(now())
+  updatedAt             DateTime           @updatedAt
+
+  // Relationships
+  product           SoftwareProduct    @relation(fields: [softwareProductId], references: [id], onDelete: Cascade)
+  asset             Asset?             @relation(fields: [assetId], references: [id], onDelete: SetNull)
+  assignedUser      User?              @relation(fields: [assignedUserId], references: [id], onDelete: SetNull)
+  licenseAllocation SoftwareLicenseAllocation?
+
+  @@index([softwareProductId])
+  @@index([assetId])
+  @@index([assignedUserId])
+  @@index([status])
+  @@map("software_installations")
+}
+
+/// Software Licenses and Subscriptions with Seat Tracking
+model SoftwareLicense {
+  id                   String             @id @default(uuid()) @db.Uuid
+  softwareProductId    String             @db.Uuid
+  licenseName          String
+  licenseKeyIdentifier String?            // Masked / demonstration identifier (e.g. "LIC-M365-****-9481")
+  licenseKeyEncrypted  String?            // Encrypted payload if sensitive
+  licenseType          LicenseType        @default(SUBSCRIPTION)
+  vendor               String
+  totalSeats           Int                @default(1)
+  cost                 Decimal?           @db.Decimal(12, 2)
+  renewalCost          Decimal?           @db.Decimal(12, 2)
+  purchaseDate         DateTime?
+  expiryDate           DateTime?
+  renewalDate          DateTime?
+  status               LicenseStatus      @default(ACTIVE)
+  notes                String?
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+
+  // Relationships
+  product              SoftwareProduct    @relation(fields: [softwareProductId], references: [id], onDelete: Cascade)
+  allocations          SoftwareLicenseAllocation[]
+
+  @@index([softwareProductId])
+  @@index([licenseType])
+  @@index([status])
+  @@index([expiryDate])
+  @@map("software_licenses")
+}
+
+/// Individual License Seat Allocations to Device Installations or Users
+model SoftwareLicenseAllocation {
+  id             String                @id @default(uuid()) @db.Uuid
+  licenseId      String                @db.Uuid
+  installationId String?               @unique @db.Uuid
+  userId         String?               @db.Uuid
+  allocatedAt    DateTime              @default(now())
+  notes          String?
+
+  // Relationships
+  license        SoftwareLicense       @relation(fields: [licenseId], references: [id], onDelete: Cascade)
+  installation   SoftwareInstallation? @relation(fields: [installationId], references: [id], onDelete: SetNull)
+  user           User?                 @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([licenseId])
+  @@index([installationId])
+  @@index([userId])
+  @@map("software_license_allocations")
+}
+
+/// Audit Trail of Automatic & Manual Software Version Check Inferences
+model SoftwareVersionCheckHistory {
+  id                 String              @id @default(uuid()) @db.Uuid
+  softwareProductId  String              @db.Uuid
+  checkedAt          DateTime            @default(now())
+  status             VersionCheckStatus
+  latestVersionFound String?
+  releaseUrl         String?
+  releaseNotes       String?
+  isSecurityUpdate   Boolean             @default(false)
+  securityAdvisories Json?
+  rawResponse        Json?
+  errorDetails       String?
+
+  // Relationships
+  product            SoftwareProduct     @relation(fields: [softwareProductId], references: [id], onDelete: Cascade)
+
+  @@index([softwareProductId])
+  @@index([checkedAt])
+  @@index([status])
+  @@map("software_version_check_history")
 }

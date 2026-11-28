@@ -8,6 +8,7 @@
     "build": "tsc",
     "start": "node dist/server.js",
     "test": "ts-node tests/test_api.ts",
+    "test:software": "ts-node tests/test_software_api.ts",
     "test:health": "ts-node tests/test_health_prediction.ts",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",

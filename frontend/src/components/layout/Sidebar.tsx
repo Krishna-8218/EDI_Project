@@ -13,6 +13,7 @@ import {
   ChevronRight,
   LogOut,
   Layers,
+  Boxes,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { Badge } from '../common/Badge';

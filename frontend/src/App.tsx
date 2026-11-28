@@ -13,6 +13,7 @@ import { ReportsPage } from './pages/reports/ReportsPage';
 import { UsersPage } from './pages/users/UsersPage';
 import { AnalyticsPage } from './pages/analytics/AnalyticsPage';
 import { AuditPage } from './pages/audit/AuditPage';
+import { SoftwarePage } from './pages/software/SoftwarePage';
 import NotFoundPage from './pages/NotFoundPage';
 
 // Protected Route Component
@@ -76,9 +77,12 @@ export default function App() {
           {/* Main Dashboard */}
           <Route index element={<DashboardPage />} />
 
-          {/* Assets */}
+          {/* Assets (Unified Hardware & Software Inventory) */}
           <Route path="assets" element={<AssetsPage />} />
           <Route path="assets/:id" element={<AssetDetailPage />} />
+
+          {/* Software Route Redirects into Unified Assets */}
+          <Route path="software" element={<Navigate to="/assets?tab=software" replace />} />
 
           {/* Assignments */}
           <Route path="assignments" element={<AssignmentsPage />} />

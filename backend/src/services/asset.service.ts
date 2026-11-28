@@ -119,6 +119,16 @@ export class AssetService {
         take: limit,
         orderBy,
         include: {
+          softwareProduct: {
+            include: {
+              _count: {
+                select: {
+                  installations: true,
+                  licenses: true,
+                },
+              },
+            },
+          },
           assignments: {
             where: { status: 'ACTIVE' },
             include: {
@@ -137,6 +147,7 @@ export class AssetService {
               assignments: true,
               maintenances: true,
               reports: true,
+              softwareInstallations: true,
             },
           },
         },
@@ -184,6 +195,36 @@ export class AssetService {
                 id: true,
                 name: true,
                 email: true,
+              },
+            },
+          },
+        },
+        softwareProduct: {
+          include: {
+            installations: {
+              include: {
+                asset: true,
+                assignedUser: true,
+              },
+            },
+            licenses: true,
+          },
+        },
+        softwareInstallations: {
+          orderBy: { createdAt: 'desc' },
+          include: {
+            product: true,
+            assignedUser: {
+              select: {
+                id: true,
+                name: true,
+                email: true,
+                department: true,
+              },
+            },
+            licenseAllocation: {
+              include: {
+                license: true,
               },
             },
           },

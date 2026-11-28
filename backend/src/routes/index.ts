@@ -8,6 +8,7 @@ import userRoutes from './user.routes';
 import auditRoutes from './audit.routes';
 import dashboardRoutes from './dashboard.routes';
 import aiRoutes from './ai.routes';
+import softwareRoutes from './software.routes';
 import { ApiResponse } from '../utils/apiResponse';
 
 const router = Router();
@@ -37,5 +38,6 @@ router.use('/users', userRoutes);
 router.use('/audit-logs', auditRoutes);
 router.use('/dashboard', dashboardRoutes);
 router.use('/ai', aiRoutes);
+router.use('/software', softwareRoutes);
 
 export default router;

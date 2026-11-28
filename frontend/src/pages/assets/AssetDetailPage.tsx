@@ -15,6 +15,7 @@ import {
   Trash2,
   CheckCircle2,
   User as UserIcon,
+  Boxes,
 } from 'lucide-react';
 import { assetsApi } from '../../api/assets.api';
 import { Asset } from '../../types';
@@ -39,7 +40,7 @@ export const AssetDetailPage: React.FC = () => {
 
   const [asset, setAsset] = useState<Asset | null>(null);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<'overview' | 'assignments' | 'maintenance' | 'reports'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'assignments' | 'maintenance' | 'reports' | 'software'>('overview');
 
   // Modals
   const [editModalOpen, setEditModalOpen] = useState(false);
@@ -218,6 +219,7 @@ export const AssetDetailPage: React.FC = () => {
           <div className="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-0 overflow-x-auto">
             {[
               { id: 'overview', label: 'Overview & Specs' },
+              { id: 'software', label: `Installed Software (${asset.softwareInstallations?.length || 0})` },
               { id: 'assignments', label: `Assignment History (${asset.assignments?.length || 0})` },
               { id: 'maintenance', label: `Maintenance (${asset.maintenances?.length || 0})` },
               { id: 'reports', label: `Damage Reports (${asset.reports?.length || 0})` },
@@ -276,6 +278,158 @@ export const AssetDetailPage: React.FC = () => {
             </Card>
           )}
 
+          {/* Tab: Installed Software */}
+          {activeTab === 'software' && (
+            <Card>
+              <CardHeader
+                title="Installed Software Applications & Packages"
+                subtitle="Device-level packages, version monitoring, and security advisories"
+                action={
+                  <button
+                    onClick={() => navigate('/software')}
+                    className="text-xs text-indigo-600 dark:text-indigo-400 font-semibold hover:underline cursor-pointer"
+                  >
+                    View All Software →
+                  </button>
+                }
+              />
+              {asset.softwareInstallations && asset.softwareInstallations.length > 0 ? (
+                <div className="divide-y divide-gray-100 dark:divide-gray-800">
+                  {asset.softwareInstallations.map((si) => (
+                    <div
+                      key={si.id}
+                      className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 first:pt-0 last:pb-0"
+                    >
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold text-sm text-gray-900 dark:text-white">
+                            {si.product?.name}
+                          </span>
+                          <span className="text-xs text-gray-400">by {si.product?.publisher}</span>
+                          <span className="text-[10px] font-mono bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
+                            v{si.installedVersion}
+                          </span>
+                        </div>
+                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                          Platform: <span className="font-medium text-slate-700 dark:text-slate-300">{si.platform}</span>
+                          {si.installationPath && ` • Path: ${si.installationPath}`}
+                        </p>
+                        {si.licenseAllocation?.license && (
+                          <p className="text-[11px] text-indigo-600 dark:text-indigo-400 mt-0.5 font-medium">
+                            License: {si.licenseAllocation.license.licenseName} ({si.licenseAllocation.license.licenseType})
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        {si.status === 'UP_TO_DATE' && (
+                          <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-900">
+                            Up to Date
+                          </span>
+                        )}
+                        {si.status === 'UPDATE_AVAILABLE' && (
+                          <span className="text-[11px] font-semibold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 px-2 py-0.5 rounded-full border border-blue-200 dark:border-blue-900">
+                            Update Available (Latest: v{si.product?.currentLatestVersion})
+                          </span>
+                        )}
+                        {si.status === 'SECURITY_UPDATE_URGENT' && (
+                          <span className="text-[11px] font-bold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/60 px-2 py-0.5 rounded-full border border-rose-200 dark:border-rose-900 animate-pulse">
+                            Security Urgent
+                          </span>
+                        )}
+                        {si.status === 'COMPATIBILITY_REVIEW' && (
+                          <span className="text-[11px] font-semibold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 px-2 py-0.5 rounded-full border border-amber-200 dark:border-amber-900">
+                            Compatibility Review
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="py-8 text-center text-xs text-gray-400">
+                  No software packages are currently registered for this hardware asset.
+                </div>
+              )}
+            </Card>
+          )}
+
+          {/* Tab: Installed Software */}
+          {activeTab === 'software' && (
+            <Card>
+              <CardHeader
+                title="Installed Software Applications & Runtime Packages"
+                subtitle="Device-level packages, version monitoring, and security advisories"
+                action={
+                  <button
+                    onClick={() => navigate('/software')}
+                    className="text-xs text-indigo-600 dark:text-indigo-400 font-semibold hover:underline cursor-pointer"
+                  >
+                    View All Software →
+                  </button>
+                }
+              />
+              {asset.softwareInstallations && asset.softwareInstallations.length > 0 ? (
+                <div className="divide-y divide-gray-100 dark:divide-gray-800">
+                  {asset.softwareInstallations.map((si) => (
+                    <div
+                      key={si.id}
+                      className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 first:pt-0 last:pb-0"
+                    >
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold text-sm text-gray-900 dark:text-white">
+                            {si.product?.name}
+                          </span>
+                          <span className="text-xs text-gray-400">by {si.product?.publisher}</span>
+                          <span className="text-[10px] font-mono bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
+                            v{si.installedVersion}
+                          </span>
+                        </div>
+                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                          Platform: <span className="font-medium text-slate-700 dark:text-slate-300">{si.platform}</span>
+                          {si.installationPath && ` • Path: ${si.installationPath}`}
+                        </p>
+                        {si.licenseAllocation?.license && (
+                          <p className="text-[11px] text-indigo-600 dark:text-indigo-400 mt-0.5 font-medium">
+                            License: {si.licenseAllocation.license.licenseName} ({si.licenseAllocation.license.licenseType})
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        {si.status === 'UP_TO_DATE' && (
+                          <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-900">
+                            Up to Date
+                          </span>
+                        )}
+                        {si.status === 'UPDATE_AVAILABLE' && (
+                          <span className="text-[11px] font-semibold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 px-2 py-0.5 rounded-full border border-blue-200 dark:border-blue-900">
+                            Update Available (Latest: v{si.product?.currentLatestVersion})
+                          </span>
+                        )}
+                        {si.status === 'SECURITY_UPDATE_URGENT' && (
+                          <span className="text-[11px] font-bold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/60 px-2 py-0.5 rounded-full border border-rose-200 dark:border-rose-900 animate-pulse">
+                            Security Urgent
+                          </span>
+                        )}
+                        {si.status === 'COMPATIBILITY_REVIEW' && (
+                          <span className="text-[11px] font-semibold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 px-2 py-0.5 rounded-full border border-amber-200 dark:border-amber-900">
+                            Compatibility Review
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="py-8 text-center text-xs text-gray-400">
+                  No software packages are currently registered for this hardware asset.
+                </div>
+              )}
+            </Card>
+          )}
+
           {/* Tab 2: Assignment History */}
           {activeTab === 'assignments' && (
             <Card>
@@ -307,6 +461,82 @@ export const AssetDetailPage: React.FC = () => {
                 <p className="text-xs text-gray-400 py-6 text-center">
                   No historical assignments recorded.
                 </p>
+              )}
+            </Card>
+          )}
+
+          {/* Tab: Installed Software */}
+          {activeTab === 'software' && (
+            <Card>
+              <CardHeader
+                title="Installed Software Applications & Runtime Packages"
+                subtitle="Device-level packages, version monitoring, and security advisories"
+                action={
+                  <button
+                    onClick={() => navigate('/software')}
+                    className="text-xs text-indigo-600 dark:text-indigo-400 font-semibold hover:underline cursor-pointer"
+                  >
+                    View All Software →
+                  </button>
+                }
+              />
+              {asset.softwareInstallations && asset.softwareInstallations.length > 0 ? (
+                <div className="divide-y divide-gray-100 dark:divide-gray-800">
+                  {asset.softwareInstallations.map((si) => (
+                    <div
+                      key={si.id}
+                      className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 first:pt-0 last:pb-0"
+                    >
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold text-sm text-gray-900 dark:text-white">
+                            {si.product?.name}
+                          </span>
+                          <span className="text-xs text-gray-400">by {si.product?.publisher}</span>
+                          <span className="text-[10px] font-mono bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
+                            v{si.installedVersion}
+                          </span>
+                        </div>
+                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                          Platform: <span className="font-medium text-slate-700 dark:text-slate-300">{si.platform}</span>
+                          {si.installationPath && ` • Path: ${si.installationPath}`}
+                        </p>
+                        {si.licenseAllocation?.license && (
+                          <p className="text-[11px] text-indigo-600 dark:text-indigo-400 mt-0.5 font-medium">
+                            License: {si.licenseAllocation.license.licenseName} ({si.licenseAllocation.license.licenseType})
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        {si.status === 'UP_TO_DATE' && (
+                          <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-900">
+                            Up to Date
+                          </span>
+                        )}
+                        {si.status === 'UPDATE_AVAILABLE' && (
+                          <span className="text-[11px] font-semibold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 px-2 py-0.5 rounded-full border border-blue-200 dark:border-blue-900">
+                            Update Available (Latest: v{si.product?.currentLatestVersion})
+                          </span>
+                        )}
+                        {si.status === 'SECURITY_UPDATE_URGENT' && (
+                          <span className="text-[11px] font-bold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/60 px-2 py-0.5 rounded-full border border-rose-200 dark:border-rose-900 animate-pulse">
+                            Security Urgent
+                          </span>
+                        )}
+                        {si.status === 'COMPATIBILITY_REVIEW' && (
+                          <span className="text-[11px] font-semibold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 px-2 py-0.5 rounded-full border border-amber-200 dark:border-amber-900">
+                            Compatibility Review
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="py-8 text-center text-xs text-gray-400">
+                  No software packages are currently registered for this hardware asset.
+                </div>
               )}
             </Card>
           )}
@@ -343,6 +573,82 @@ export const AssetDetailPage: React.FC = () => {
             </Card>
           )}
 
+          {/* Tab: Installed Software */}
+          {activeTab === 'software' && (
+            <Card>
+              <CardHeader
+                title="Installed Software Applications & Runtime Packages"
+                subtitle="Device-level packages, version monitoring, and security advisories"
+                action={
+                  <button
+                    onClick={() => navigate('/software')}
+                    className="text-xs text-indigo-600 dark:text-indigo-400 font-semibold hover:underline cursor-pointer"
+                  >
+                    View All Software →
+                  </button>
+                }
+              />
+              {asset.softwareInstallations && asset.softwareInstallations.length > 0 ? (
+                <div className="divide-y divide-gray-100 dark:divide-gray-800">
+                  {asset.softwareInstallations.map((si) => (
+                    <div
+                      key={si.id}
+                      className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 first:pt-0 last:pb-0"
+                    >
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold text-sm text-gray-900 dark:text-white">
+                            {si.product?.name}
+                          </span>
+                          <span className="text-xs text-gray-400">by {si.product?.publisher}</span>
+                          <span className="text-[10px] font-mono bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
+                            v{si.installedVersion}
+                          </span>
+                        </div>
+                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                          Platform: <span className="font-medium text-slate-700 dark:text-slate-300">{si.platform}</span>
+                          {si.installationPath && ` • Path: ${si.installationPath}`}
+                        </p>
+                        {si.licenseAllocation?.license && (
+                          <p className="text-[11px] text-indigo-600 dark:text-indigo-400 mt-0.5 font-medium">
+                            License: {si.licenseAllocation.license.licenseName} ({si.licenseAllocation.license.licenseType})
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        {si.status === 'UP_TO_DATE' && (
+                          <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-900">
+                            Up to Date
+                          </span>
+                        )}
+                        {si.status === 'UPDATE_AVAILABLE' && (
+                          <span className="text-[11px] font-semibold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 px-2 py-0.5 rounded-full border border-blue-200 dark:border-blue-900">
+                            Update Available (Latest: v{si.product?.currentLatestVersion})
+                          </span>
+                        )}
+                        {si.status === 'SECURITY_UPDATE_URGENT' && (
+                          <span className="text-[11px] font-bold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/60 px-2 py-0.5 rounded-full border border-rose-200 dark:border-rose-900 animate-pulse">
+                            Security Urgent
+                          </span>
+                        )}
+                        {si.status === 'COMPATIBILITY_REVIEW' && (
+                          <span className="text-[11px] font-semibold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 px-2 py-0.5 rounded-full border border-amber-200 dark:border-amber-900">
+                            Compatibility Review
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="py-8 text-center text-xs text-gray-400">
+                  No software packages are currently registered for this hardware asset.
+                </div>
+              )}
+            </Card>
+          )}
+
           {/* Tab 4: Damage Reports */}
           {activeTab === 'reports' && (
             <Card>
@@ -374,6 +680,82 @@ export const AssetDetailPage: React.FC = () => {
                 <p className="text-xs text-gray-400 py-6 text-center">
                   No incident reports filed for this asset.
                 </p>
+              )}
+            </Card>
+          )}
+
+          {/* Tab: Installed Software */}
+          {activeTab === 'software' && (
+            <Card>
+              <CardHeader
+                title="Installed Software Applications & Runtime Packages"
+                subtitle="Device-level packages, version monitoring, and security advisories"
+                action={
+                  <button
+                    onClick={() => navigate('/software')}
+                    className="text-xs text-indigo-600 dark:text-indigo-400 font-semibold hover:underline cursor-pointer"
+                  >
+                    View All Software →
+                  </button>
+                }
+              />
+              {asset.softwareInstallations && asset.softwareInstallations.length > 0 ? (
+                <div className="divide-y divide-gray-100 dark:divide-gray-800">
+                  {asset.softwareInstallations.map((si) => (
+                    <div
+                      key={si.id}
+                      className="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 first:pt-0 last:pb-0"
+                    >
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold text-sm text-gray-900 dark:text-white">
+                            {si.product?.name}
+                          </span>
+                          <span className="text-xs text-gray-400">by {si.product?.publisher}</span>
+                          <span className="text-[10px] font-mono bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
+                            v{si.installedVersion}
+                          </span>
+                        </div>
+                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                          Platform: <span className="font-medium text-slate-700 dark:text-slate-300">{si.platform}</span>
+                          {si.installationPath && ` • Path: ${si.installationPath}`}
+                        </p>
+                        {si.licenseAllocation?.license && (
+                          <p className="text-[11px] text-indigo-600 dark:text-indigo-400 mt-0.5 font-medium">
+                            License: {si.licenseAllocation.license.licenseName} ({si.licenseAllocation.license.licenseType})
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        {si.status === 'UP_TO_DATE' && (
+                          <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-900">
+                            Up to Date
+                          </span>
+                        )}
+                        {si.status === 'UPDATE_AVAILABLE' && (
+                          <span className="text-[11px] font-semibold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 px-2 py-0.5 rounded-full border border-blue-200 dark:border-blue-900">
+                            Update Available (Latest: v{si.product?.currentLatestVersion})
+                          </span>
+                        )}
+                        {si.status === 'SECURITY_UPDATE_URGENT' && (
+                          <span className="text-[11px] font-bold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/60 px-2 py-0.5 rounded-full border border-rose-200 dark:border-rose-900 animate-pulse">
+                            Security Urgent
+                          </span>
+                        )}
+                        {si.status === 'COMPATIBILITY_REVIEW' && (
+                          <span className="text-[11px] font-semibold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 px-2 py-0.5 rounded-full border border-amber-200 dark:border-amber-900">
+                            Compatibility Review
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="py-8 text-center text-xs text-gray-400">
+                  No software packages are currently registered for this hardware asset.
+                </div>
               )}
             </Card>
           )}

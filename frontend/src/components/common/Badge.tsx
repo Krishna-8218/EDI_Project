@@ -24,28 +24,38 @@ export const Badge: React.FC<BadgeProps> = ({
 
   if (status) {
     switch (status) {
+      case 'UP_TO_DATE':
       case 'AVAILABLE':
       case 'COMPLETED':
       case 'RESOLVED':
       case 'ACTIVE':
         colorClasses = 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60';
         break;
+      case 'UPDATE_AVAILABLE':
       case 'ASSIGNED':
       case 'IN_PROGRESS':
       case 'UNDER_REVIEW':
         colorClasses = 'bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800/60';
         break;
+      case 'COMPATIBILITY_REVIEW':
+      case 'EXPIRING_SOON':
       case 'UNDER_MAINTENANCE':
       case 'SCHEDULED':
       case 'PENDING':
         colorClasses = 'bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800/60';
         break;
+      case 'SECURITY_UPDATE_URGENT':
+      case 'OVER_ALLOCATED':
+      case 'EXPIRED':
+      case 'CHECK_FAILED':
       case 'DAMAGED':
       case 'LOST':
       case 'REJECTED':
       case 'CANCELLED':
         colorClasses = 'bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800/60';
         break;
+      case 'SOURCE_UNSUPPORTED':
+      case 'NOT_CHECKED':
       case 'RETIRED':
       case 'RETURNED':
       case 'INACTIVE':
