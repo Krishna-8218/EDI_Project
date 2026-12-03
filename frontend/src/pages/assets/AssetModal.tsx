@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
+import { Radio, X } from 'lucide-react';
 import { Modal } from '../../components/common/Modal';
 import { Button } from '../../components/common/Button';
 import { useToast } from '../../context/ToastContext';
-import { assetsApi, CreateAssetInput } from '../../api/assets.api';
+import { assetsApi, CreateAssetInput, UpdateAssetInput } from '../../api/assets.api';
+import { rfidApi } from '../../api/rfid.api';
 import { Asset, AssetStatus } from '../../types';
 
 interface AssetModalProps {
@@ -18,8 +20,10 @@ export const AssetModal: React.FC<AssetModalProps> = ({
   onSuccess,
   assetToEdit,
 }) => {
-  const { success, error } = useToast();
+  const { success, error, info } = useToast();
   const [loading, setLoading] = useState(false);
+  const [fetchingScan, setFetchingScan] = useState(false);
+  const [rfidError, setRfidError] = useState<string | null>(null);
 
   const [formData, setFormData] = useState<CreateAssetInput>({
     assetTag: '',
@@ -27,6 +31,7 @@ export const AssetModal: React.FC<AssetModalProps> = ({
     category: 'Laptop',
     description: '',
     serialNumber: '',
+    rfidUid: '',
     manufacturer: '',
     model: '',
     purchaseDate: '',
@@ -38,6 +43,7 @@ export const AssetModal: React.FC<AssetModalProps> = ({
   });
 
   useEffect(() => {
+    setRfidError(null);
     if (assetToEdit) {
       setFormData({
         assetTag: assetToEdit.assetTag,
@@ -45,6 +51,7 @@ export const AssetModal: React.FC<AssetModalProps> = ({
         category: assetToEdit.category,
         description: assetToEdit.description || '',
         serialNumber: assetToEdit.serialNumber || '',
+        rfidUid: assetToEdit.rfidUid || '',
         manufacturer: assetToEdit.manufacturer || '',
         model: assetToEdit.model || '',
         purchaseDate: assetToEdit.purchaseDate ? assetToEdit.purchaseDate.split('T')[0] : '',
@@ -61,6 +68,7 @@ export const AssetModal: React.FC<AssetModalProps> = ({
         category: 'Laptop',
         description: '',
         serialNumber: '',
+        rfidUid: '',
         manufacturer: '',
         model: '',
         purchaseDate: new Date().toISOString().split('T')[0],
@@ -73,6 +81,24 @@ export const AssetModal: React.FC<AssetModalProps> = ({
     }
   }, [assetToEdit, isOpen]);
 
+  const handleUseLatestUnregistered = async () => {
+    setFetchingScan(true);
+    setRfidError(null);
+    try {
+      const res = await rfidApi.getLatestUnregistered();
+      if (res.success && res.data?.rfidUid) {
+        setFormData((prev) => ({ ...prev, rfidUid: res.data!.rfidUid }));
+        info(`Loaded latest unregistered RFID UID: ${res.data.rfidUid}`);
+      } else {
+        info('No unregistered RFID scan found. Tap a tag on the reader first or enter the UID manually.');
+      }
+    } catch (err: any) {
+      error(err.message || 'Failed to fetch latest unregistered RFID scan.');
+    } finally {
+      setFetchingScan(false);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.name?.trim() || !formData.assetTag?.trim() || !formData.category) {
@@ -81,13 +107,16 @@ export const AssetModal: React.FC<AssetModalProps> = ({
     }
 
     setLoading(true);
+    setRfidError(null);
     try {
-      const payload: CreateAssetInput = {
+      const trimmedRfid = formData.rfidUid?.trim() || '';
+      const basePayload: CreateAssetInput = {
         assetTag: formData.assetTag.trim(),
         name: formData.name.trim(),
         category: formData.category,
         description: formData.description?.trim() || undefined,
         serialNumber: formData.serialNumber?.trim() || undefined,
+        ...(trimmedRfid ? { rfidUid: trimmedRfid } : {}),
         manufacturer: formData.manufacturer?.trim() || undefined,
         model: formData.model?.trim() || undefined,
         purchaseDate: formData.purchaseDate || undefined,
@@ -104,15 +133,27 @@ export const AssetModal: React.FC<AssetModalProps> = ({
       };
 
       if (assetToEdit) {
-        await assetsApi.update(assetToEdit.id, payload);
+        const updatePayload: UpdateAssetInput = {
+          ...basePayload,
+          ...(trimmedRfid
+            ? { rfidUid: trimmedRfid }
+            : assetToEdit.rfidUid
+            ? { rfidUid: null }
+            : {}),
+        };
+        await assetsApi.update(assetToEdit.id, updatePayload);
         success('Asset updated successfully!');
       } else {
-        await assetsApi.create(payload);
+        await assetsApi.create(basePayload);
         success('New asset registered in inventory!');
       }
       onSuccess();
     } catch (err: any) {
-      error(err.message || 'Failed to save asset.');
+      const msg = err.message || 'Failed to save asset.';
+      if (msg.toLowerCase().includes('rfid')) {
+        setRfidError(msg);
+      }
+      error(msg);
     } finally {
       setLoading(false);
     }
@@ -275,6 +316,62 @@ export const AssetModal: React.FC<AssetModalProps> = ({
                 className="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-colors font-mono"
               />
             </div>
+          </div>
+
+          <div className="mt-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                RFID Tag UID <span className="font-normal text-slate-400">(Optional)</span>
+              </label>
+              <button
+                type="button"
+                onClick={handleUseLatestUnregistered}
+                disabled={fetchingScan || loading}
+                className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline disabled:opacity-50 cursor-pointer"
+              >
+                <Radio className="w-3 h-3" />
+                {fetchingScan ? 'Checking scans...' : 'Use Latest Unregistered Scan'}
+              </button>
+            </div>
+            <div className="relative flex items-center gap-2">
+              <input
+                type="text"
+                value={formData.rfidUid || ''}
+                onChange={(e) => {
+                  setRfidError(null);
+                  setFormData({ ...formData, rfidUid: e.target.value });
+                }}
+                placeholder="e.g. 359027643495 (decimal or hex UID)"
+                className={`w-full px-3 py-2 text-xs rounded-lg border bg-white dark:bg-slate-900 text-slate-900 dark:text-white focus:outline-none focus:ring-2 transition-colors font-mono ${
+                  rfidError
+                    ? 'border-rose-400 dark:border-rose-700 focus:ring-rose-500/20 focus:border-rose-500'
+                    : 'border-slate-200 dark:border-slate-700 focus:ring-indigo-500/20 focus:border-indigo-500'
+                }`}
+              />
+              {formData.rfidUid && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRfidError(null);
+                    setFormData({ ...formData, rfidUid: '' });
+                  }}
+                  title="Clear RFID UID"
+                  className="inline-flex items-center gap-1 px-2.5 py-2 text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0 cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                  Clear
+                </button>
+              )}
+            </div>
+            {rfidError ? (
+              <p className="mt-1.5 text-xs font-medium text-rose-600 dark:text-rose-400">
+                {rfidError}
+              </p>
+            ) : (
+              <p className="mt-1 text-[11px] text-slate-400 dark:text-slate-500">
+                Leave blank if no tag is attached. Clearing this field on save detaches the RFID tag from the asset.
+              </p>
+            )}
           </div>
         </div>
 

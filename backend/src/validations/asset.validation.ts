@@ -1,5 +1,9 @@
 import { z } from 'zod';
 import { AssetStatus } from '@prisma/client';
+import {
+  optionalRfidUidCreateSchema,
+  optionalRfidUidUpdateSchema,
+} from '../utils/rfid';
 
 const optionalString = z
   .string()
@@ -37,6 +41,7 @@ export const createAssetSchema = z.object({
     category: z.string().min(1, 'Category is required'),
     description: optionalString,
     serialNumber: optionalString,
+    rfidUid: optionalRfidUidCreateSchema,
     manufacturer: optionalString,
     model: optionalString,
     purchaseDate: optionalDateString,
@@ -58,6 +63,7 @@ export const updateAssetSchema = z.object({
     category: z.string().optional(),
     description: optionalString,
     serialNumber: optionalString,
+    rfidUid: optionalRfidUidUpdateSchema,
     manufacturer: optionalString,
     model: optionalString,
     purchaseDate: optionalDateString,

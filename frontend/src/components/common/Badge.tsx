@@ -1,10 +1,17 @@
 import React from 'react';
-import { AssetStatus, AssignmentStatus, MaintenanceStatus, ReportStatus, Role } from '../../types';
+import {
+  AssetStatus,
+  AssignmentStatus,
+  MaintenanceStatus,
+  ReportStatus,
+  RfidScanStatus,
+  Role,
+} from '../../types';
 
 interface BadgeProps {
   children?: React.ReactNode;
   variant?: 'status' | 'role' | 'category' | 'default';
-  status?: AssetStatus | AssignmentStatus | MaintenanceStatus | ReportStatus | string;
+  status?: AssetStatus | AssignmentStatus | MaintenanceStatus | ReportStatus | RfidScanStatus | string;
   role?: Role | string;
   className?: string;
   size?: 'sm' | 'md';
@@ -29,6 +36,7 @@ export const Badge: React.FC<BadgeProps> = ({
       case 'COMPLETED':
       case 'RESOLVED':
       case 'ACTIVE':
+      case 'MATCHED':
         colorClasses = 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60';
         break;
       case 'UPDATE_AVAILABLE':
@@ -42,6 +50,7 @@ export const Badge: React.FC<BadgeProps> = ({
       case 'UNDER_MAINTENANCE':
       case 'SCHEDULED':
       case 'PENDING':
+      case 'UNREGISTERED':
         colorClasses = 'bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800/60';
         break;
       case 'SECURITY_UPDATE_URGENT':
@@ -52,6 +61,7 @@ export const Badge: React.FC<BadgeProps> = ({
       case 'LOST':
       case 'REJECTED':
       case 'CANCELLED':
+      case 'ERROR':
         colorClasses = 'bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800/60';
         break;
       case 'SOURCE_UNSUPPORTED':
@@ -59,6 +69,7 @@ export const Badge: React.FC<BadgeProps> = ({
       case 'RETIRED':
       case 'RETURNED':
       case 'INACTIVE':
+      case 'DUPLICATE_IGNORED':
         colorClasses = 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700';
         break;
       default:

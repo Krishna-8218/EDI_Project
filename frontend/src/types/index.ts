@@ -168,6 +168,7 @@ export type MaintenanceType = 'PREVENTIVE' | 'CORRECTIVE' | 'INSPECTION' | 'ROUT
 export type MaintenanceStatus = 'SCHEDULED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED';
 export type ReportType = 'DAMAGE' | 'LOSS' | 'ISSUE';
 export type ReportStatus = 'PENDING' | 'UNDER_REVIEW' | 'RESOLVED' | 'REJECTED';
+export type RfidScanStatus = 'MATCHED' | 'UNREGISTERED' | 'DUPLICATE_IGNORED' | 'ERROR';
 
 export interface User {
   id: string;
@@ -195,6 +196,7 @@ export interface Asset {
   category: string;
   description?: string | null;
   serialNumber?: string | null;
+  rfidUid?: string | null;
   manufacturer?: string | null;
   model?: string | null;
   purchaseDate?: string | null;
@@ -208,6 +210,7 @@ export interface Asset {
   assignments?: AssetAssignment[];
   maintenances?: Maintenance[];
   reports?: AssetReport[];
+  rfidScans?: RfidScanLog[];
   softwareInstallations?: SoftwareInstallation[];
   softwareProductId?: string | null;
   softwareProduct?: SoftwareProduct | null;
@@ -215,8 +218,23 @@ export interface Asset {
     assignments: number;
     maintenances: number;
     reports: number;
+    rfidScans?: number;
     softwareInstallations?: number;
   };
+}
+
+export interface RfidScanLog {
+  id: string;
+  rfidUid: string;
+  assetId?: string | null;
+  userId?: string | null;
+  readerId?: string | null;
+  location?: string | null;
+  scanResult: RfidScanStatus;
+  notes?: string | null;
+  scannedAt: string;
+  asset?: Asset | null;
+  user?: User | null;
 }
 
 export interface AssetAssignment {

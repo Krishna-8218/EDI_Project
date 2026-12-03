@@ -115,6 +115,13 @@ enum LicenseStatus {
   OVER_ALLOCATED
 }
 
+enum RfidScanStatus {
+  MATCHED
+  UNREGISTERED
+  DUPLICATE_IGNORED
+  ERROR
+}
+
 // =============================================================================
 // MODELS
 // =============================================================================
@@ -137,6 +144,7 @@ model User {
   assignments  AssetAssignment[]
   reports      AssetReport[]
   auditLogs    AuditLog[]
+  rfidScans    RfidScanLog[]
   softwareInstallations SoftwareInstallation[]
   licenseAllocations    SoftwareLicenseAllocation[]
 
@@ -155,6 +163,7 @@ model Asset {
   category       String
   description    String?
   serialNumber   String?     @unique
+  rfidUid        String?     @unique
   manufacturer   String?
   model          String?
   purchaseDate   DateTime?
@@ -170,6 +179,7 @@ model Asset {
   assignments    AssetAssignment[]
   maintenances   Maintenance[]
   reports        AssetReport[]
+  rfidScans      RfidScanLog[]
   healthPredictions AssetHealthPrediction[]
   softwareInstallations SoftwareInstallation[]
   softwareProductId String?          @db.Uuid
@@ -206,6 +216,31 @@ model AssetHealthPrediction {
   @@index([riskLevel])
   @@index([predictedAt])
   @@map("asset_health_predictions")
+}
+
+/// Hardware RFID Scan History & Tag Sightings
+model RfidScanLog {
+  id         String         @id @default(uuid()) @db.Uuid
+  rfidUid    String
+  assetId    String?        @db.Uuid
+  userId     String?        @db.Uuid
+  readerId   String?
+  location   String?
+  scanResult RfidScanStatus @default(UNREGISTERED)
+  notes      String?
+  scannedAt  DateTime       @default(now())
+
+  // Relationships
+  asset      Asset?         @relation(fields: [assetId], references: [id], onDelete: SetNull)
+  user       User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([rfidUid])
+  @@index([assetId])
+  @@index([userId])
+  @@index([readerId])
+  @@index([scanResult])
+  @@index([scannedAt])
+  @@map("rfid_scan_logs")
 }
 
 /// Asset Assignment History & Active Custody
