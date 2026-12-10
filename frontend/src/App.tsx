@@ -14,6 +14,7 @@ import { UsersPage } from './pages/users/UsersPage';
 import { AnalyticsPage } from './pages/analytics/AnalyticsPage';
 import { AuditPage } from './pages/audit/AuditPage';
 import { SoftwarePage } from './pages/software/SoftwarePage';
+import { RfidScansPage } from './pages/rfid/RfidScansPage';
 import NotFoundPage from './pages/NotFoundPage';
 
 // Protected Route Component
@@ -83,6 +84,9 @@ export default function App() {
 
           {/* Software Route Redirects into Unified Assets */}
           <Route path="software" element={<Navigate to="/assets?tab=software" replace />} />
+
+          {/* RFID Scan History */}
+          <Route path="rfid-scans" element={<RfidScansPage />} />
 
           {/* Assignments */}
           <Route path="assignments" element={<AssignmentsPage />} />

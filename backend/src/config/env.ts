@@ -16,5 +16,6 @@ export const config = {
   geminiApiKey: process.env.GEMINI_API_KEY || '',
   geminiModel: process.env.GEMINI_MODEL || 'gemini-3.6-flash',
   mlServiceUrl: process.env.ML_SERVICE_URL || 'http://127.0.0.1:8000',
+  rfidDeviceApiKey: process.env.RFID_DEVICE_API_KEY || '',
 };
 

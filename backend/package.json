@@ -10,6 +10,7 @@
     "test": "ts-node tests/test_api.ts",
     "test:software": "ts-node tests/test_software_api.ts",
     "test:health": "ts-node tests/test_health_prediction.ts",
+    "test:rfid": "ts-node tests/test_rfid_api.ts",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:push": "prisma db push",

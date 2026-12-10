@@ -28,6 +28,7 @@ import {
   Check,
   HardDrive,
   Cpu,
+  Radio,
 } from 'lucide-react';
 import { assetsApi, GetAssetsParams } from '../../api/assets.api';
 import { softwareApi } from '../../api/software.api';
@@ -75,6 +76,7 @@ interface UnifiedAsset {
   conditionOrAdvisory?: string;
   assignedOrDeployed: string;
   locationOrPlatform?: string;
+  rfidUid?: string | null;
   cost?: number | null;
   rawHardware?: Asset;
   rawSoftware?: SoftwareProduct;
@@ -338,16 +340,37 @@ export const AssetsPage: React.FC = () => {
           ? `Assigned: ${activeAssignment.user.name}`
           : 'Depot / Available',
         locationOrPlatform: asset.location || 'Central Depot',
+        rfidUid: asset.rfidUid || null,
         cost: asset.purchasePrice ? Number(asset.purchasePrice) : null,
         rawHardware: asset,
       };
     });
   }, [allAssets]);
 
+  // Helper to apply shared search/status/category filters
+  const matchesAssetFilters = (item: UnifiedAsset) => {
+    if (statusFilter && item.status !== statusFilter) return false;
+    if (categoryFilter && item.category.toLowerCase() !== categoryFilter.toLowerCase()) return false;
+
+    if (search.trim()) {
+      const q = search.toLowerCase();
+      const matchTag = item.assetTag.toLowerCase().includes(q);
+      const matchName = item.name.toLowerCase().includes(q);
+      const matchCat = item.category.toLowerCase().includes(q);
+      const matchMaker = item.manufacturerOrPublisher.toLowerCase().includes(q);
+      const matchModel = item.modelOrVersion.toLowerCase().includes(q);
+      const matchSerial = item.rawHardware?.serialNumber?.toLowerCase().includes(q) ?? false;
+      const matchRfid = item.rfidUid?.toLowerCase().includes(q) ?? false;
+      return matchTag || matchName || matchCat || matchMaker || matchModel || matchSerial || matchRfid;
+    }
+
+    return true;
+  };
+
   // Separate Hardware and Software subsets
   const hardwareAssets = useMemo(() => {
-    return unifiedAssets.filter((a) => a.type === 'HARDWARE');
-  }, [unifiedAssets]);
+    return unifiedAssets.filter((a) => a.type === 'HARDWARE' && matchesAssetFilters(a));
+  }, [unifiedAssets, statusFilter, categoryFilter, search]);
 
   const softwareAssetsList = useMemo(() => {
     return unifiedAssets.filter((a) => a.type === 'SOFTWARE');
@@ -356,28 +379,9 @@ export const AssetsPage: React.FC = () => {
   // Filtered Unified List
   const filteredAssets = useMemo(() => {
     return unifiedAssets.filter((item) => {
-      // Type Filter
       if (typeFilter === 'HARDWARE' && item.type !== 'HARDWARE') return false;
       if (typeFilter === 'SOFTWARE' && item.type !== 'SOFTWARE') return false;
-
-      // Status Filter
-      if (statusFilter && item.status !== statusFilter) return false;
-
-      // Category Filter
-      if (categoryFilter && item.category.toLowerCase() !== categoryFilter.toLowerCase()) return false;
-
-      // Search Query
-      if (search.trim()) {
-        const q = search.toLowerCase();
-        const matchTag = item.assetTag.toLowerCase().includes(q);
-        const matchName = item.name.toLowerCase().includes(q);
-        const matchCat = item.category.toLowerCase().includes(q);
-        const matchMaker = item.manufacturerOrPublisher.toLowerCase().includes(q);
-        const matchModel = item.modelOrVersion.toLowerCase().includes(q);
-        return matchTag || matchName || matchCat || matchMaker || matchModel;
-      }
-
-      return true;
+      return matchesAssetFilters(item);
     });
   }, [unifiedAssets, typeFilter, statusFilter, categoryFilter, search]);
 
@@ -654,7 +658,7 @@ export const AssetsPage: React.FC = () => {
             <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
-              placeholder="Search assets by tag (AST-...), name, publisher, model, serial..."
+              placeholder="Search assets by tag (AST-...), name, publisher, model, serial, RFID UID..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="w-full pl-9 pr-8 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/60 dark:bg-slate-900 text-slate-900 dark:text-white placeholder-slate-400 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all"
@@ -811,7 +815,16 @@ export const AssetsPage: React.FC = () => {
 
                         {/* Tag */}
                         <td className="py-3.5 px-5 font-mono text-xs font-semibold text-indigo-600 dark:text-indigo-400">
-                          {asset.assetTag}
+                          <div>{asset.assetTag}</div>
+                          {isHw && asset.rfidUid && (
+                            <span
+                              title={`RFID UID: ${asset.rfidUid}`}
+                              className="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60"
+                            >
+                              <Radio className="w-2.5 h-2.5" />
+                              RFID
+                            </span>
+                          )}
                         </td>
 
                         {/* Name & Maker */}
@@ -994,7 +1007,16 @@ export const AssetsPage: React.FC = () => {
                       }}
                     >
                       <td className="py-3.5 px-5 font-mono text-xs font-semibold text-indigo-600 dark:text-indigo-400">
-                        {asset.assetTag}
+                        <div>{asset.assetTag}</div>
+                        {asset.rfidUid && (
+                          <span
+                            title={`RFID UID: ${asset.rfidUid}`}
+                            className="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60"
+                          >
+                            <Radio className="w-2.5 h-2.5" />
+                            RFID
+                          </span>
+                        )}
                       </td>
                       <td className="py-3.5 px-5">
                         <p className="font-medium text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">

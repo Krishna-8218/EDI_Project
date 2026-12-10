@@ -14,6 +14,7 @@ import {
   LogOut,
   Layers,
   Boxes,
+  Radio,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { Badge } from '../common/Badge';
@@ -37,6 +38,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const navItems = [
     { label: 'Dashboard', path: '/', icon: LayoutDashboard },
     { label: 'Assets', path: '/assets', icon: Laptop },
+    { label: 'RFID Scans', path: '/rfid-scans', icon: Radio },
     { label: 'Assignments', path: '/assignments', icon: ArrowRightLeft },
     ...(canManageAssets ? [{ label: 'Maintenance', path: '/maintenance', icon: Wrench }] : []),
     { label: 'Reports', path: '/reports', icon: AlertTriangle },

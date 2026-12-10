@@ -16,6 +16,7 @@ import {
   CheckCircle2,
   User as UserIcon,
   Boxes,
+  Radio,
 } from 'lucide-react';
 import { assetsApi } from '../../api/assets.api';
 import { Asset } from '../../types';
@@ -40,7 +41,7 @@ export const AssetDetailPage: React.FC = () => {
 
   const [asset, setAsset] = useState<Asset | null>(null);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState<'overview' | 'assignments' | 'maintenance' | 'reports' | 'software'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'rfid' | 'assignments' | 'maintenance' | 'reports' | 'software'>('overview');
 
   // Modals
   const [editModalOpen, setEditModalOpen] = useState(false);
@@ -179,6 +180,12 @@ export const AssetDetailPage: React.FC = () => {
                   {asset.name}
                 </h2>
                 <Badge status={asset.status} />
+                {asset.rfidUid && (
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60">
+                    <Radio className="w-3 h-3" />
+                    RFID Tagged
+                  </span>
+                )}
               </div>
               <p className="text-xs font-mono font-semibold text-indigo-600 dark:text-indigo-400 mt-1">
                 {asset.assetTag}
@@ -219,6 +226,7 @@ export const AssetDetailPage: React.FC = () => {
           <div className="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-0 overflow-x-auto">
             {[
               { id: 'overview', label: 'Overview & Specs' },
+              { id: 'rfid', label: `RFID & Scans (${asset.rfidScans?.length || 0})` },
               { id: 'software', label: `Installed Software (${asset.softwareInstallations?.length || 0})` },
               { id: 'assignments', label: `Assignment History (${asset.assignments?.length || 0})` },
               { id: 'maintenance', label: `Maintenance (${asset.maintenances?.length || 0})` },
@@ -250,6 +258,13 @@ export const AssetDetailPage: React.FC = () => {
                   </p>
                 </div>
                 <div>
+                  <span className="text-xs text-gray-400">RFID Tag UID</span>
+                  <p className="font-mono font-medium text-gray-900 dark:text-white mt-0.5 flex items-center gap-1.5">
+                    <Radio className={`w-3.5 h-3.5 ${asset.rfidUid ? 'text-emerald-500' : 'text-gray-400'}`} />
+                    {asset.rfidUid || 'Not Registered'}
+                  </p>
+                </div>
+                <div>
                   <span className="text-xs text-gray-400">Current Deployment Location</span>
                   <p className="font-medium text-gray-900 dark:text-white mt-0.5 flex items-center gap-1.5">
                     <MapPin className="w-3.5 h-3.5 text-indigo-500" />
@@ -275,6 +290,103 @@ export const AssetDetailPage: React.FC = () => {
                   </p>
                 </div>
               </div>
+            </Card>
+          )}
+
+          {/* Tab: RFID & Scan History */}
+          {activeTab === 'rfid' && (
+            <Card>
+              <CardHeader
+                title="RFID Tag & Hardware Scan History"
+                subtitle="Registered MFRC522 tag identifier and recent reader sightings"
+                action={
+                  <div className="flex items-center gap-3">
+                    <button
+                      onClick={() => navigate('/rfid-scans')}
+                      className="text-xs text-indigo-600 dark:text-indigo-400 font-semibold hover:underline cursor-pointer"
+                    >
+                      All RFID Scans →
+                    </button>
+                    {canManageAssets && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setEditModalOpen(true)}
+                      >
+                        {asset.rfidUid ? 'Edit RFID UID' : 'Assign RFID UID'}
+                      </Button>
+                    )}
+                  </div>
+                }
+              />
+
+              <div className="mb-5 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <Radio className={`w-4 h-4 ${asset.rfidUid ? 'text-emerald-500' : 'text-slate-400'}`} />
+                  <div>
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                      Registered RFID UID
+                    </p>
+                    <p className="font-mono text-sm font-bold text-slate-900 dark:text-white">
+                      {asset.rfidUid || 'No RFID tag assigned'}
+                    </p>
+                  </div>
+                </div>
+                {asset.rfidUid ? (
+                  <Badge status="MATCHED" size="sm">
+                    Tag Bound
+                  </Badge>
+                ) : (
+                  <span className="text-xs text-slate-400">
+                    Optional — assign via Edit Asset
+                  </span>
+                )}
+              </div>
+
+              {asset.rfidScans && asset.rfidScans.length > 0 ? (
+                <div className="divide-y divide-gray-100 dark:divide-gray-800">
+                  {asset.rfidScans.map((scan) => (
+                    <div key={scan.id} className="py-3.5 flex items-start justify-between gap-4 first:pt-0 last:pb-0">
+                      <div>
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-mono text-xs font-semibold text-indigo-600 dark:text-indigo-400">
+                            {scan.rfidUid}
+                          </span>
+                          <span className="text-xs text-gray-400">
+                            • Reader: <span className="font-mono text-slate-700 dark:text-slate-300">{scan.readerId || 'Unknown'}</span>
+                          </span>
+                        </div>
+                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 flex items-center gap-1.5 flex-wrap">
+                          <Clock className="w-3 h-3 text-gray-400" />
+                          <span>{new Date(scan.scannedAt).toLocaleString()}</span>
+                          {scan.location && (
+                            <>
+                              <span>•</span>
+                              <span className="inline-flex items-center gap-1">
+                                <MapPin className="w-3 h-3 text-indigo-500" />
+                                {scan.location}
+                              </span>
+                            </>
+                          )}
+                        </p>
+                        {scan.notes && (
+                          <p className="text-[11px] text-gray-400 mt-1">{scan.notes}</p>
+                        )}
+                      </div>
+                      <Badge status={scan.scanResult} size="sm" />
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="py-8 text-center text-xs text-gray-400 space-y-1">
+                  <p className="font-medium text-slate-500 dark:text-slate-400">
+                    No RFID scans recorded for this asset yet.
+                  </p>
+                  <p>
+                    Scans from the Raspberry Pi MFRC522 reader will appear here once this asset&apos;s RFID tag is scanned.
+                  </p>
+                </div>
+              )}
             </Card>
           )}
 

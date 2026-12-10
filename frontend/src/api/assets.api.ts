@@ -18,6 +18,7 @@ export interface CreateAssetInput {
   category: string;
   description?: string;
   serialNumber?: string;
+  rfidUid?: string;
   manufacturer?: string;
   model?: string;
   purchaseDate?: string;
@@ -28,7 +29,9 @@ export interface CreateAssetInput {
   condition?: string;
 }
 
-export interface UpdateAssetInput extends Partial<CreateAssetInput> {}
+export interface UpdateAssetInput extends Omit<Partial<CreateAssetInput>, 'rfidUid'> {
+  rfidUid?: string | null;
+}
 
 export const assetsApi = {
   getAll: (params?: GetAssetsParams) =>

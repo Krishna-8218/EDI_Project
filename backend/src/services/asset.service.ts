@@ -2,6 +2,21 @@ import prisma from '../lib/prisma';
 import { AppError } from '../middleware/error.middleware';
 import { AuditService } from './audit.service';
 import { AssetStatus, Prisma } from '@prisma/client';
+import { normalizeRfidUid } from '../utils/rfid';
+
+async function assertRfidUidAvailable(rfidUid: string, excludeAssetId?: string) {
+  const existing = await prisma.asset.findUnique({
+    where: { rfidUid },
+    select: { id: true, assetTag: true },
+  });
+
+  if (existing && existing.id !== excludeAssetId) {
+    throw new AppError(
+      `RFID UID '${rfidUid}' is already assigned to asset '${existing.assetTag}'`,
+      409
+    );
+  }
+}
 
 export class AssetService {
   static async createAsset(
@@ -11,6 +26,7 @@ export class AssetService {
       category: string;
       description?: string;
       serialNumber?: string;
+      rfidUid?: string;
       manufacturer?: string;
       model?: string;
       purchaseDate?: string;
@@ -39,6 +55,11 @@ export class AssetService {
       }
     }
 
+    const normalizedRfidUid = data.rfidUid ? normalizeRfidUid(data.rfidUid) : undefined;
+    if (normalizedRfidUid) {
+      await assertRfidUidAvailable(normalizedRfidUid);
+    }
+
     const asset = await prisma.asset.create({
       data: {
         assetTag: data.assetTag,
@@ -46,6 +67,7 @@ export class AssetService {
         category: data.category,
         description: data.description || null,
         serialNumber: data.serialNumber || null,
+        rfidUid: normalizedRfidUid || null,
         manufacturer: data.manufacturer || null,
         model: data.model || null,
         purchaseDate: data.purchaseDate ? new Date(data.purchaseDate) : null,
@@ -62,7 +84,9 @@ export class AssetService {
       action: 'ASSET_CREATED',
       entity: 'Asset',
       entityId: asset.id,
-      description: `Created asset ${asset.name} (${asset.assetTag}) in category ${asset.category}`,
+      description: `Created asset ${asset.name} (${asset.assetTag}) in category ${asset.category}${
+        asset.rfidUid ? ` with RFID UID ${asset.rfidUid}` : ''
+      }`,
     });
 
     return asset;
@@ -101,6 +125,7 @@ export class AssetService {
         { name: { contains: query.search, mode: 'insensitive' } },
         { assetTag: { contains: query.search, mode: 'insensitive' } },
         { serialNumber: { contains: query.search, mode: 'insensitive' } },
+        { rfidUid: { contains: query.search, mode: 'insensitive' } },
         { manufacturer: { contains: query.search, mode: 'insensitive' } },
         { model: { contains: query.search, mode: 'insensitive' } },
         { category: { contains: query.search, mode: 'insensitive' } },
@@ -147,6 +172,7 @@ export class AssetService {
               assignments: true,
               maintenances: true,
               reports: true,
+              rfidScans: true,
               softwareInstallations: true,
             },
           },
@@ -186,6 +212,20 @@ export class AssetService {
         },
         maintenances: {
           orderBy: { createdAt: 'desc' },
+        },
+        rfidScans: {
+          orderBy: { scannedAt: 'desc' },
+          take: 25,
+          include: {
+            user: {
+              select: {
+                id: true,
+                name: true,
+                email: true,
+                department: true,
+              },
+            },
+          },
         },
         reports: {
           orderBy: { createdAt: 'desc' },
@@ -247,6 +287,7 @@ export class AssetService {
       category?: string;
       description?: string | null;
       serialNumber?: string | null;
+      rfidUid?: string | null;
       manufacturer?: string | null;
       model?: string | null;
       purchaseDate?: string | null;
@@ -277,12 +318,25 @@ export class AssetService {
       }
     }
 
+    let nextRfidUid: string | null | undefined = undefined;
+    if (data.rfidUid !== undefined) {
+      if (data.rfidUid === null || data.rfidUid.trim() === '') {
+        nextRfidUid = null;
+      } else {
+        nextRfidUid = normalizeRfidUid(data.rfidUid);
+        if (nextRfidUid !== existing.rfidUid) {
+          await assertRfidUidAvailable(nextRfidUid, id);
+        }
+      }
+    }
+
     const updatePayload: Prisma.AssetUpdateInput = {
       ...(data.assetTag && { assetTag: data.assetTag }),
       ...(data.name && { name: data.name }),
       ...(data.category && { category: data.category }),
       ...(data.description !== undefined && { description: data.description }),
       ...(data.serialNumber !== undefined && { serialNumber: data.serialNumber }),
+      ...(nextRfidUid !== undefined && { rfidUid: nextRfidUid }),
       ...(data.manufacturer !== undefined && { manufacturer: data.manufacturer }),
       ...(data.model !== undefined && { model: data.model }),
       ...(data.purchaseDate !== undefined && {
@@ -311,6 +365,19 @@ export class AssetService {
       entityId: updated.id,
       description: `Updated asset ${updated.name} (${updated.assetTag})`,
     });
+
+    if (nextRfidUid !== undefined && nextRfidUid !== existing.rfidUid) {
+      await AuditService.log({
+        userId: performedByUserId,
+        action: nextRfidUid === null ? 'ASSET_RFID_CLEARED' : 'ASSET_RFID_BOUND',
+        entity: 'Asset',
+        entityId: updated.id,
+        description:
+          nextRfidUid === null
+            ? `Cleared RFID UID (${existing.rfidUid}) from asset ${updated.name} (${updated.assetTag})`
+            : `Bound RFID UID ${nextRfidUid} to asset ${updated.name} (${updated.assetTag})`,
+      });
+    }
 
     return updated;
   }
